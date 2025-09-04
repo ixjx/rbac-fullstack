@@ -1,0 +1,27 @@
+FROM python:3.12.11-slim
+ENV PYTHONUNBUFFERED 1
+
+# 添加 Debian 清华镜像源
+RUN echo 'deb https://mirrors.aliyun.com/debian/ bookworm main non-free non-free-firmware contrib\n\
+    deb https://mirrors.aliyun.com/debian-security/ bookworm-security main\n\
+    deb https://mirrors.aliyun.com/debian/ bookworm-updates main non-free non-free-firmware contrib\n\
+    deb https://mirrors.aliyun.com/debian/ bookworm-backports main non-free non-free-firmware contrib'\
+    > /etc/apt/sources.list
+RUN rm -rf /etc/apt/sources.list.d/*
+# 在系统中安装了 MySQL 的连接器，具体解释见官方文档https://pypi.org/project/mysqlclient/
+RUN apt-get update && apt-get install python3-dev default-libmysqlclient-dev build-essential pkg-config -y
+
+# 创建 app 文件夹并将其设置为工作目录
+RUN mkdir /app
+WORKDIR /app
+
+
+# 将 requirements.txt 复制到容器的 app 目录
+ADD requirements.txt /app/
+# 安装库
+RUN pip install pip -U -i https://pypi.tuna.tsinghua.edu.cn/simple \
+    && pip install --no-cache-dir -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
+
+ADD . /app/
+# EXPOSE 8000   不用暴露端口，只运行canal client
+CMD ["python","src/script/canal_client.py"]
